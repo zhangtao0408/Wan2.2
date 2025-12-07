@@ -64,10 +64,7 @@ class xFuserLongContextAttention(LongContextAttention):
 
         self.algo = int(os.getenv('ALGO', 0))
 
-        if self.args.size in self.video_size:
-            self.use_all_head = True
-        else:
-            self.use_all_head = False
+        self.use_all_head = True
         
         self.ulysses_pg = get_sp_group().ulysses_group
         self.ring_pg = get_sp_group().ring_group
