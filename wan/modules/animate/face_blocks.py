@@ -247,10 +247,13 @@ class RMSNorm(nn.Module):
             torch.Tensor: The output tensor after applying RMSNorm.
 
         """
-        output = self._norm(x.float()).type_as(x)
-        if hasattr(self, "weight"):
-            output = output * self.weight
-        return output
+        if torch.npu.is_available():
+            return torch_npu.npu_rms_norm(x, self.weight, epsilon=self.eps)[0]
+        else:
+            output = self._norm(x.float()).type_as(x)
+            if hasattr(self, "weight"):
+                output = output * self.weight
+            return output
 
 
 def get_norm_layer(norm_layer):
@@ -377,8 +380,6 @@ class FaceBlock(nn.Module):
         k = rearrange(k, "B L N H D -> (B L) N H D")  
         v = rearrange(v, "B L N H D -> (B L) N H D") 
 
-        if use_context_parallel:
-            q = gather_forward(q, dim=1)
 
         q = rearrange(q, "B (L S) H D -> (B L) S H D", L=T_comp)  
         # Compute attention.
@@ -392,8 +393,6 @@ class FaceBlock(nn.Module):
         )
 
         attn = rearrange(attn, "(B L) S C -> B (L S) C", L=T_comp)
-        if use_context_parallel:
-            attn = torch.chunk(attn, get_world_size(), dim=1)[get_rank()]
 
         output = self.linear2(attn)
 
