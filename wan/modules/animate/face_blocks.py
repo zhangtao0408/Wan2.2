@@ -18,6 +18,11 @@ try:
 except ImportError:
     flash_attn_func = None
 
+try:
+    from mindiesd import attention_forward
+except:
+    attention_forward = None
+
 MEMORY_LAYOUT = {
     "flash": (
         lambda x: x.view(x.shape[0] * x.shape[1], *x.shape[2:]),
@@ -26,6 +31,10 @@ MEMORY_LAYOUT = {
     "torch": (
         lambda x: x.transpose(1, 2),
         lambda x: x.transpose(1, 2),
+    ),
+    "mindiesd": (
+        lambda x: x.view(x.shape[0] * x.shape[1], *x.shape[2:]),
+        lambda x: x,
     ),
     "vanilla": (
         lambda x: x.transpose(1, 2),
@@ -86,6 +95,13 @@ def attention(
 
     elif mode == "flash":
         x = flash_attn_func(
+            q,
+            k,
+            v,
+        )
+        x = x.view(batch_size, max_seqlen_q, x.shape[-2], x.shape[-1])  # reshape x to [b, s, a, d]
+    elif mode == "mindiesd":
+        x = attention_forward(
             q,
             k,
             v,
@@ -382,11 +398,18 @@ class FaceBlock(nn.Module):
 
         q = rearrange(q, "B (L S) H D -> (B L) S H D", L=T_comp)  
         # Compute attention.
+        
+        attn_mode = "torch"
+        if flash_attn_func:
+            attn_mode = "flash"
+        elif attention_forward:
+            attn_mode = "mindiesd"
+        
         attn = attention(
             q,
             k,
             v,
-            mode="torch" if npu_available else "flash",
+            mode=attn_mode,
             max_seqlen_q=q.shape[1],
             batch_size=q.shape[0],
         )
