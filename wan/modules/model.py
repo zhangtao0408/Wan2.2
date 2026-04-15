@@ -599,7 +599,6 @@ class WanModel(ModelMixin, ConfigMixin):
         if self.rainfusion_config and self.rainfusion_config["atten_mask_all"] is None:
             if self.rainfusion_config["type"] == "v1":
                 self.rainfusion_config["grid_size"] = Rainfusion.get_grid_size(x[0].shape, self.patch_size)
-                logging.info(f"Rainfusion grid size: {self.rainfusion_config['grid_size']}")
                 self.rainfusion_config["atten_mask_all"] = Rainfusion.get_atten_mask(
                     grid_size=self.rainfusion_config["grid_size"],
                     sparsity=self.rainfusion_config["sparsity"]

@@ -54,14 +54,12 @@ def sp_dit_forward(
     if self.rainfusion_config and self.rainfusion_config["atten_mask_all"] is None:
         if self.rainfusion_config["type"] == "v1":
             self.rainfusion_config["grid_size"] = Rainfusion.get_grid_size(x[0].shape, self.patch_size)
-            logging.info(f"Rainfusion grid size: {self.rainfusion_config['grid_size']}")
             self.rainfusion_config["atten_mask_all"] = Rainfusion.get_atten_mask(
                 grid_size=self.rainfusion_config["grid_size"],
                 sparsity=self.rainfusion_config["sparsity"]
             )
         else:
             self.rainfusion_config["grid_size"] = Rainfusion_blockwise.get_grid_size(x[0].shape, self.patch_size)
-            logging.info(f"Rainfusion grid size: {self.rainfusion_config['grid_size']}")
     if self.model_type == 'i2v':
         assert y is not None
     # params

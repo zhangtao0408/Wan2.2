@@ -166,28 +166,11 @@ torchrun --nproc_per_node=8 --master_port=23459 generate.py \
 - base_seed: 随机种子
 
 #### 3.2.1.2 16卡性能测试
-执行命令：
+推荐配置：
 ```shell
-export ALGO=1
-export PYTORCH_NPU_ALLOC_CONF='expandable_segments:True'
-export TASK_QUEUE_ENABLE=2
-export CPU_AFFINITY_CONF=1
-export TOKENIZERS_PARALLELISM=false
-export FAST_LAYERNORM=1
-
-torchrun --nproc_per_node=16 --master_port=23459 generate.py \
---task t2v-A14B \
---ckpt_dir ${model_base} \
---size 1280*720 \
---frame_num 81 \
---sample_steps 40 \
---dit_fsdp \
---t5_fsdp \
+torchrun --nproc_per_node=16 generate.py \
 --cfg_size 2 \
 --ulysses_size 8 \
---vae_parallel \
---prompt "Two anthropomorphic cats in comfy boxing gear and bright gloves fight intensely on a spotlighted stage." \
---base_seed 0
 ```
 
 #### 3.2.2 算法优化-稀疏FA
@@ -213,16 +196,16 @@ torchrun --nproc_per_node=8 --master_port=23459 generate.py \
 --vae_parallel \
 --prompt "Two anthropomorphic cats in comfy boxing gear and bright gloves fight intensely on a spotlighted stage." \
 --use_rainfusion \
---sparsity 0.8 \
 --rainfusion_type "v2" \
---sparse_start_step 15
+--sparsity 0.8 \
+--sparse_start_step 15 \
 --base_seed 0
 ```
 参数说明：
 - use_rainfusion: 使能稀疏flash attention计算
+- rainfusion_type: 默认为'v2', 'v1'将不再维护
 - sparsity: 稀疏度，值为[0, 1), 稀疏度越大，加速比越高，相应精度损失更大
 - spasre_start_step: 开始稀疏的时间步，通常需要保证不小于1/4的总时间步数
-- rainfusion_type: 默认为'v2', 'v1'将不再维护
 
 
 ### 3.3 Wan2.2-I2V-A14B
@@ -276,29 +259,11 @@ torchrun --nproc_per_node=8 generate.py \
 - base_seed: 随机种子
 
 #### 3.3.1.2 16卡性能测试
-执行命令：
+推荐配置：
 ```shell
-export ALGO=1
-export PYTORCH_NPU_ALLOC_CONF='expandable_segments:True'
-export TASK_QUEUE_ENABLE=2
-export CPU_AFFINITY_CONF=1
-export TOKENIZERS_PARALLELISM=false
-export FAST_LAYERNORM=1
-
-torchrun --nproc_per_node=16 --master_port=23459 generate.py \
---task i2v-A14B \
---ckpt_dir ${model_base} \
---size 1280*720 \
---frame_num 81 \
---sample_steps 40 \
---dit_fsdp \
---t5_fsdp \
+torchrun --nproc_per_node=16 generate.py \
 --cfg_size 2 \
 --ulysses_size 8 \
---vae_parallel \
---image examples/i2v_input.JPG \
---prompt "Summer beach vacation style, a white cat wearing sunglasses sits on a surfboard. The fluffy-furred feline gazes directly at the camera with a relaxed expression. Blurred beach scenery forms the background featuring crystal-clear waters, distant green hills, and a blue sky dotted with white clouds. The cat assumes a naturally relaxed posture, as if savoring the sea breeze and warm sunlight. A close-up shot highlights the feline's intricate details and the refreshing atmosphere of the seaside." \
---base_seed 0
 ```
 
 #### 3.3.2 算法优化--稀疏FA
@@ -326,17 +291,17 @@ torchrun --nproc_per_node=8 generate.py \
 --image examples/i2v_input.JPG \
 --prompt "Summer beach vacation style, a white cat wearing sunglasses sits on a surfboard. The fluffy-furred feline gazes directly at the camera with a relaxed expression. Blurred beach scenery forms the background featuring crystal-clear waters, distant green hills, and a blue sky dotted with white clouds. The cat assumes a naturally relaxed posture, as if savoring the sea breeze and warm sunlight. A close-up shot highlights the feline's intricate details and the refreshing atmosphere of the seaside." \
 --use_rainfusion \
---sparsity 0.8 \
 --rainfusion_type "v2" \
---sparse_start_step 15
+--sparsity 0.8 \
+--sparse_start_step 15 \
 --base_seed 0
 ```
 
 参数说明：
 - use_rainfusion: 使能稀疏flash attention计算
+- rainfusion_type: 默认为'v2', 'v1'将不再维护
 - sparsity: 稀疏度，值为[0, 1), 稀疏度越大，加速比越高，相应精度损失更大
 - spasre_start_step: 开始稀疏的时间步，通常需要保证不小于1/4的总时间步数
-- rainfusion_type: 默认为'v2', 'v1'将不再维护
 
 ### 3.4 Wan2.2-TI2V-5B
 使用上一步下载的权重
@@ -423,128 +388,32 @@ torchrun --nproc_per_node=8 generate.py \
 - base_seed: 随机种子
 
 #### 3.4.1.3 16卡性能测试
-执行命令：
+推荐配置：
 ```shell
-export ALGO=1
-export PYTORCH_NPU_ALLOC_CONF='expandable_segments:True'
-export TASK_QUEUE_ENABLE=2
-export CPU_AFFINITY_CONF=1
-export TOKENIZERS_PARALLELISM=false
-export FAST_LAYERNORM=1
-
-torchrun --nproc_per_node=16 --master_port=23459 generate.py \
---task ti2v-5B \
---ckpt_dir ${model_base} \
---size 1280*704 \
---frame_num 81 \
---sample_steps 40 \
---dit_fsdp \
---t5_fsdp \
+torchrun --nproc_per_node=16 generate.py \
 --cfg_size 2 \
 --ulysses_size 8 \
---vae_parallel \
---image examples/i2v_input.JPG \
---prompt "Summer beach vacation style, a white cat wearing sunglasses sits on a surfboard. The fluffy-furred feline gazes directly at the camera with a relaxed expression. Blurred beach scenery forms the background featuring crystal-clear waters, distant green hills, and a blue sky dotted with white clouds. The cat assumes a naturally relaxed posture, as if savoring the sea breeze and warm sunlight. A close-up shot highlights the feline's intricate details and the refreshing atmosphere of the seaside." \
---base_seed 0
 ```
 
 #### 3.4.2 算法优化
-#### 3.4.2.1 单卡性能测试
-执行命令：
-```shell
-export ALGO=1
-export PYTORCH_NPU_ALLOC_CONF='expandable_segments:True'
-export TASK_QUEUE_ENABLE=2
-export CPU_AFFINITY_CONF=1
-export TOKENIZERS_PARALLELISM=false
-export FAST_LAYERNORM=1
 
-python generate.py \
---task ti2v-5B \
---ckpt_dir ${model_base} \
---size 1280*704 \
---frame_num 121 \
---sample_steps 50 \
---image examples/i2v_input.JPG \
---prompt "Summer beach vacation style, a white cat wearing sunglasses sits on a surfboard. The fluffy-furred feline gazes directly at the camera with a relaxed expression. Blurred beach scenery forms the background featuring crystal-clear waters, distant green hills, and a blue sky dotted with white clouds. The cat assumes a naturally relaxed posture, as if savoring the sea breeze and warm sunlight. A close-up shot highlights the feline's intricate details and the refreshing atmosphere of the seaside." \
---base_seed 0 \
+推荐配置：
+```shell
 --use_attentioncache \
 --start_step 20 \
 --attentioncache_interval 2 \
 --end_step 47
 ```
 参数说明：
-- ALGO: 为0表示默认FA算子；设置为1表示使用高性能FA算子
-- FAST_LAYERNORM: 为0表示使用原生layernorm计算方式, 为1表示使用高性能layernorm算子
 - use_attentioncache: 使能attentioncache策略
 - start_step: cache开始的step
 - attentioncache_interval: cache重计算间隔
 - end_step: cache结束的step
 
-#### 3.4.2.2 8卡性能测试
-
-执行命令：
-```shell
-export ALGO=1
-export PYTORCH_NPU_ALLOC_CONF='expandable_segments:True'
-export TASK_QUEUE_ENABLE=2
-export CPU_AFFINITY_CONF=1
-export TOKENIZERS_PARALLELISM=false
-export FAST_LAYERNORM=1
-
-torchrun --nproc_per_node=8 generate.py \
---task ti2v-5B \
---ckpt_dir ${model_base} \
---size 1280*704 \
---frame_num 121 \
---sample_steps 50 \
---dit_fsdp \
---t5_fsdp \
---cfg_size 2 \
---ulysses_size 4 \
---image examples/i2v_input.JPG \
---prompt "Summer beach vacation style, a white cat wearing sunglasses sits on a surfboard. The fluffy-furred feline gazes directly at the camera with a relaxed expression. Blurred beach scenery forms the background featuring crystal-clear waters, distant green hills, and a blue sky dotted with white clouds. The cat assumes a naturally relaxed posture, as if savoring the sea breeze and warm sunlight. A close-up shot highlights the feline's intricate details and the refreshing atmosphere of the seaside." \
---vae_parallel \
---base_seed 0 \
---use_attentioncache \
---start_step 20 \
---attentioncache_interval 2 \
---end_step 47
-```
-
-#### 3.4.2.1 16卡性能测试
-执行命令：
-```shell
-export ALGO=1
-export PYTORCH_NPU_ALLOC_CONF='expandable_segments:True'
-export TASK_QUEUE_ENABLE=2
-export CPU_AFFINITY_CONF=1
-export TOKENIZERS_PARALLELISM=false
-export FAST_LAYERNORM=1
-
-torchrun --nproc_per_node=16 --master_port=23459 generate.py \
---task ti2v-5B \
---ckpt_dir ${model_base} \
---size 1280*704 \
---frame_num 81 \
---sample_steps 40 \
---dit_fsdp \
---t5_fsdp \
---cfg_size 2 \
---ulysses_size 8 \
---vae_parallel \
---image examples/i2v_input.JPG \
---prompt "Summer beach vacation style, a white cat wearing sunglasses sits on a surfboard. The fluffy-furred feline gazes directly at the camera with a relaxed expression. Blurred beach scenery forms the background featuring crystal-clear waters, distant green hills, and a blue sky dotted with white clouds. The cat assumes a naturally relaxed posture, as if savoring the sea breeze and warm sunlight. A close-up shot highlights the feline's intricate details and the refreshing atmosphere of the seaside." \
---base_seed 0 \
---use_attentioncache \
---start_step 20 \
---attentioncache_interval 2 \
---end_step 47
-```
 
 
 ## 四、量化功能支持
-新增Wan2.2-T2V、Wan2.2-I2V、Wan2.2-TI2V的W8A8_dynamic量化支持，针对DiT模型进行量化，降低现存占用，提高模型推理性能
+新增Wan2.2-T2V、Wan2.2-I2V、Wan2.2-TI2V的W8A8_dynamic量化支持，针对DiT模型进行量化，降低显存占用，提高模型推理性能
 ### 4.1 W8A8 INT8量化推理性能测试
 #### 4.1.1 安装量化工具msModelSlim
 下载并安装msmodelslim工具

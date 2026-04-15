@@ -104,6 +104,12 @@ def _validate_args(args):
             raise NotImplementedError(f"{args.task} unsupport attentioncache now")
         assert args.start_step < args.sample_steps - 1, \
             "start_step must be less than sample_steps - 1"
+    
+    if args.use_rainfusion:
+        if args.sparse_start_step == -1:
+            args.sparse_start_step = args.sample_steps // 4
+            logging.info("sparse_start_step is not set, default 1/4 timesteps")
+        assert args.sparse_start_step >= 0, "sparse_start_step must be >= 0, but get {args.sparse_start_step}"
 
 
 def _parse_args():
@@ -276,13 +282,13 @@ def add_rainfusion_args(parser: argparse.ArgumentParser):
 
     group.add_argument("--use_rainfusion", action='store_true', help="Whether to use sparse fa")
     group.add_argument("--sparsity", type=float, default=0.64, help="Sparsity of flash attention, greater means more speed")
-    group.add_argument("--sparse_start_step", type=int, default=15)
+    group.add_argument("--sparse_start_step", type=int, default=-1, help="sparse_start_step always not smaller than 1/4 timesteps on rf_v1, and 0 on rf_v2")
     parser.add_argument(
         "--rainfusion_type",
         type=str,
         default="v1",
         choices=["v1", "v2"],
-        help="The type of rainfusion type.")
+        help="The type of rainfusion type. v1 is deprecated and will be removed in a future version. Choose v2 instead")
 
     return parser
 
