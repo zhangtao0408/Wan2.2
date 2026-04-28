@@ -12,7 +12,6 @@ import torch
 
 import torch.distributed as dist
 from peft import set_peft_model_state_dict
-from decord import VideoReader
 from tqdm import tqdm
 import torch.nn.functional as F
 from .distributed.fsdp import shard_model
@@ -305,6 +304,8 @@ class WanAnimate:
         return img_pad
 
     def prepare_source(self, src_pose_path, src_face_path, src_ref_path):
+        from decord import VideoReader
+
         pose_video_reader = VideoReader(src_pose_path)
         pose_len = len(pose_video_reader)
         pose_idxs = list(range(pose_len))
@@ -320,6 +321,8 @@ class WanAnimate:
         return cond_images, face_images, refer_images
     
     def prepare_source_for_replace(self, src_bg_path, src_mask_path):
+        from decord import VideoReader
+
         bg_video_reader = VideoReader(src_bg_path)
         bg_len = len(bg_video_reader)
         bg_idxs = list(range(bg_len))

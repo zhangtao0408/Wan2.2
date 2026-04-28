@@ -52,6 +52,92 @@ def rope_apply(x, grid_sizes, freqs_list):
     return rotary_position_embedding(x, cos, sin, rotated_mode="rotated_interleaved", fused=True)
 
 
+def attention(
+    q,
+    k,
+    v,
+    q_lens=None,
+    k_lens=None,
+    dropout_p=0.,
+    softmax_scale=None,
+    q_scale=None,
+    causal=False,
+    window_size=(-1, -1),
+    deterministic=False,
+    dtype=torch.bfloat16,
+    version=None,
+    rainfusion_config=None,
+    t_idx=None,
+    b_idx=None,
+):
+    if torch.npu.is_available():
+        qtype = q.dtype
+        q = q.to(torch.bfloat16)
+        k = k.to(torch.bfloat16)
+        v = v.to(torch.bfloat16)
+        if rainfusion_config is not None and q.shape[1] == k.shape[1]:
+            if rainfusion_config["type"] == "v1":
+                rainfusion_fa = Rainfusion(
+                    grid_size=rainfusion_config["grid_size"],
+                    skip_timesteps=rainfusion_config["skip_timesteps"],
+                    sparsity=rainfusion_config["sparsity"],
+                )
+                out = rainfusion_fa(
+                    q, k, v,
+                    atten_mask_all=rainfusion_config["atten_mask_all"],
+                    text_len=0,
+                    t_idx=t_idx,
+                )
+            else:
+                rainfusion_fa_blockwise = Rainfusion_blockwise(
+                    pool_size=128,
+                    sparsity=rainfusion_config["sparsity"],
+                    skip_timesteps=rainfusion_config["skip_timesteps"],
+                    txt_len=0,
+                )
+                out, _ = rainfusion_fa_blockwise(
+                    q, k, v,
+                    t_b_idx=[t_idx, b_idx],
+                    base_blockmask=None,
+                )
+        elif version is None and q.shape[1] == k.shape[1] and int(os.getenv('ALGO', 0)) == 1:
+            out = attention_forward(
+                q, k, v,
+                opt_mode="manual",
+                op_type="ascend_laser_attention",
+                layout="BNSD")
+        elif version is None and q.shape[1] == k.shape[1] and int(os.getenv('ALGO', 0)) == 3:
+            scale = q.shape[-1] ** -0.5
+            out = torch_npu.npu_fused_infer_attention_score(
+                q.transpose(1, 2),
+                k.transpose(1, 2),
+                v.transpose(1, 2),
+                num_heads=q.shape[2],
+                input_layout="BNSD",
+                scale=scale,
+                pre_tokens=2147483647,
+                next_tokens=2147483647)[0]
+            out = out.transpose(1, 2)
+        else:
+            out = attention_forward(
+                q, k, v,
+                opt_mode="manual",
+                op_type="fused_attn_score",
+                layout="BNSD")
+        return out.to(qtype)
+
+    if q_lens is not None or k_lens is not None:
+        warnings.warn(
+            'Padding mask is disabled when using scaled_dot_product_attention. It can have a significant impact on performance.'
+        )
+    q = q.transpose(1, 2).to(dtype)
+    k = k.transpose(1, 2).to(dtype)
+    v = v.transpose(1, 2).to(dtype)
+    out = torch.nn.functional.scaled_dot_product_attention(
+        q, k, v, attn_mask=None, is_causal=causal, dropout_p=dropout_p)
+    return out.transpose(1, 2).contiguous()
+
+
 class WanRMSNorm(nn.Module):
 
     def __init__(self, dim, eps=1e-5):
